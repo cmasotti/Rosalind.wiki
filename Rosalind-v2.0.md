@@ -1,5 +1,4 @@
 # REFERENCE FILES  
-
 ## REFERENCE GENOME (hg38)
 To get started with hg38:  
 [https://software.broadinstitute.org/gatk/blog?id=8180](https://software.broadinstitute.org/gatk/blog?id=8180)  
@@ -10,7 +9,7 @@ Downloaded from GATK Bundle, available through *FTP server*:
 ```bash
 wget -t0 -c "ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/hg38/" 2> hg38_dwld.log
 ```
-Index reference genome to use with BWA-MEM and GATK:  
+In a directory called __hg38/__, index reference genome to use with BWA-MEM and GATK:  
 ```bash
 bwa index -6 -a bwtsw Homo_sapiens_assembly38.fasta
 ```  
@@ -28,16 +27,71 @@ samtools faidx Homo_sapiens_assembly38.fasta
 ```bash  
 java -Xmx16G -jar /home/tools/manual/picard-2.9.2/picard.jar Homo_sapiens_assembly38.fasta OUTPUT=Homo_sapiens_assembly38.fasta.dict 
 ```  
+## POLYMORPHIC VARIANTS    
+Also download from GATK Bundle FTP server the reference variants for indel realignment and base recalibration. Reference files indicated for each step of the analysis in [https://software.broadinstitute.org/gatk/documentation/article.php?id=1247](https://software.broadinstitute.org/gatk/documentation/article.php?id=1247).  
+### Goldstandard indels (Mills and 1000G):  
+[ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/hg38/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz](ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/hg38/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz)  
+### SNPs (dbSNP146):  
+[ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/hg38/dbsnp_146.hg38.vcf.gz](ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/hg38/dbsnp_146.hg38.vcf.gz)  
+It is necessary to generate Tribble-index downloaded vcf files:  
+```bash  
+#Just run any GATK tool on vcfs to generate .idx, here I've used VariantEval:
+java -Xmx32G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T VariantEval -R ../hg38/Homo_sapiens_assembly38.fasta -o eval_Mills -eval Mills_and_1000G_gold_standard.indels.hg38.vcf -eval dbsnp_146.hg38.vcf  
+```  
+## TARGET REGION  
+A file containing the genomic positions of captured regions.  
+Usually a bed file with __<chr> <start> <stop>__, fields separated by tabs, 0-based for the start coordinates.
+This file (`targetRegion38.bed`) is given by the Panel design tool and is used in several steps of the analysis.  
 
-## POLYMORPHIC VARIANTS  
-### Goldstandard indels  
-### SNPs  
+# DATA PRE-PROCESSING  
+Processing the raw sequence data (provided in FASTQ from BAseSpace) to produce analysis-ready BAM files. This involves alignment to a reference genome as well as some data cleanup operations to correct for technical biases and make the data suitable for analysis.  
+## RAW  
+Useful information to further correctly assign read groups.
+__FASTQ__ files are named with the sample name and the sample number, which is a numeric assignment based on the order that the sample is listed in the sample sheet.   
+```  
+Data\Intensities\BaseCalls\SampleName_S1_L001_R1_001.fastq.gz  
+```  
+__SampleName__ is provided in the sample sheet: usually the file name includes the sample ID, which is a required field in the sample sheet and must be unique.  
+__S1__ is the sample number based on the order that samples are listed in the sample sheet starting with 1. In this example, S1 indicates that this sample is the first sample listed in the sample sheet.  
+__L001__ is the lane number.  
+__R1__ is the read. In this example, R1 means Read 1. For a paired-end run, there is at least one file with R2 in the file name for Read 2. When generated, index reads are I1 or I2.  
+__001__ is the last segment in fastq filename, always is 001.  
 
-## PRE-PROCESSING  
+```bash  
+# read from a MOCH-Fastq file:  
+@NS500594:44:HV3YTBGX2:1:11101:2468:1068 1:N:0:CGGTTTGC  
+```  
+Translating:
+__@__= any sequence identifier starts with @  
+__NS500594__= instrument ID (nextseq)  
+__44__= run number on instrument  
+__HV3YTBGX2__ =flowcell ID  
+__1__= lane number  
+__11101__= tile number  
+__2468__= cluster x coordinate  
+__1068__= cluster y coordinate  
+__1__= Read number. 1 can be single read or Read 2 of paired-end  
+__N__= is filtered? Y if the read is filtered (did not pass), N otherwise  
+__0__= On HiSeq X and NextSeq systems, control specification is not performed and this number is always 0  
+__CGGTTTGC__= Sample number from sample sheet (index)  
 
-## VARIANT DISCOVERY  
+Obs.: The flow cells on which the sequencing is performed are subdivided into "tiles". Most commonly you'll see tiles near the edges (the ones ending in 1 or 16, I think) have lower quality. You can also occasionally see the appearance of air bubbles in a graph of quality by cycle by tile, which helps explain sequencing quality issue
 
-## CALL-SET REFINEMENT  
+## uBAM
+```bash  
+java -Xmx8G -jar /home/tools/manual/picard-2.9.2/picard.jar FastqToSam FASTQ=AG-C04_S2_L001_R1_001.fastq.gz FASTQ2=AG-C04_S2_L001_R2_001.fastq.gz OUTPUT=AG-C04_S2_L001.unaligned.bam READ_GROUP_NAME=H5LGGBGX3.1 SAMPLE_NAME=AG-C04 LIBRARY_NAME=uniqLib-AG-C04 PLATFORM=ILLUMINA SEQUENCING_CENTER=LIDO REDICTED_INSERT_SIZE=159 TMP_DIR=/home/projects2/LIDO/molPathol/oncoseek/nextseq/uBAM/run3 2> FastqToSam.AG-C04.log &
+```  
+### __@RG:assigning correct read group names__  
+## Mark Illumina Adapters
+## Mapping and Merging 
+## Mark Duplicates
+## Indel Realignment  
+## BQSR: Base recalibration  
 
+# VARIANT DISCOVERY  
+From analysis-ready BAM files to produce variant calls. This involves identifying genomic variation in one or more individuals and applying filtering methods appropriate to the experimental design. The output is typically in VCF format.  
+
+# CALL-SET REFINEMENT  
+Additional steps such as filtering and annotation are required to produce a variant callset ready for __somatic mutations__ detection. This typically involves using resources of known variation, truthsets and other metadata to assess 
  
 
