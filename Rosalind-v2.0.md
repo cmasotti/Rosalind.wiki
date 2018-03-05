@@ -86,10 +86,13 @@ uBAM according to [GATK-pipeline-#6484](https://software.broadinstitute.org/gatk
 ```bash  
 java -Xmx8G -jar /home/tools/manual/picard-2.9.2/picard.jar FastqToSam FASTQ=AG-C04_S2_L001_R1_001.fastq.gz FASTQ2=AG-C04_S2_L001_R2_001.fastq.gz OUTPUT=AG-C04_S2_L001.unaligned.bam READ_GROUP_NAME=H5LGGBGX3.1 SAMPLE_NAME=AG-C04 LIBRARY_NAME=uniqLib-AG-C04 PLATFORM=ILLUMINA SEQUENCING_CENTER=LIDO REDICTED_INSERT_SIZE=159 TMP_DIR=/home/projects2/LIDO/molPathol/oncoseek/nextseq/uBAM/run3 2> FastqToSam.AG-C04.log &
 ```  
+__TMP_DIR= sets environmental variable for temporary directory (to process large files)__  
 
+## Mark Illumina Adapters  
+Read-through of shorter inserts generate a variable fraction of adapter sequence on your reads. 
+It depends on sample quality (DNA too much fragmented) and library design (predicted insert size and read length).  
 
-
-## Mark Illumina Adapters
+ 
 ## Mapping and Merging 
 ## Mark Duplicates
 ## Indel Realignment  
