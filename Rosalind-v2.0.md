@@ -47,12 +47,12 @@ This file (`targetRegion38.bed`) is given by the Panel design tool and is used i
 Processing the raw sequence data (provided in FASTQ from Illumina/BaseSpace) to produce analysis-ready BAM files. This involves alignment to a reference genome as well as some data cleanup operations to correct for technical biases and make the data suitable for analysis.  
 ## uBAM
 Converting fastqs to uBAM is the first recommended step in multiplexed data handling: we can correctly assign read groups, store metada information, and merge R1+R2 in a single unaligned BAM file.
-[uBAM_description](https://blastedbio.blogspot.com.br/2011/10/fastq-must-die-long-live-sambam.html)  
-
- 
-  
-Useful information to further correctly assign read groups.
-__FASTQ__ files are named with the sample name and the sample number, which is a numeric assignment based on the order that the sample is listed in the sample sheet.   
+[FASTQ must die! Long live SAM;BAM!](https://blastedbio.blogspot.com.br/2011/10/fastq-must-die-long-live-sambam.html)  
+__Why correctly assigning read groups (RG)?__  
+To differentiate not only samples, but also various technical features that are associated with artifacts. With this information in hand, we can mitigate the effects of those artifacts during the duplicate marking and base recalibration steps.
+[RG_required_by_GATK](https://software.broadinstitute.org/gatk/documentation/article?id=6472)  
+__Getting RG info from raw data:__  
+File name:  
 ```  
 Data\Intensities\BaseCalls\SampleName_S1_L001_R1_001.fastq.gz  
 ```  
@@ -62,15 +62,16 @@ __L001__ is the lane number.
 __R1__ is the read. In this example, R1 means Read 1. For a paired-end run, there is at least one file with R2 in the file name for Read 2. When generated, index reads are I1 or I2.  
 __001__ is the last segment in fastq filename, always is 001.  
 
+RG info from fastq:  
 ```bash  
-# read from a MOCH-Fastq file:  
+# read from a MOC's fastq file:  
 @NS500594:44:HV3YTBGX2:1:11101:2468:1068 1:N:0:CGGTTTGC  
 ```  
-Translating:
+Translating:  
 __@__= any sequence identifier starts with @  
 __NS500594__= instrument ID (nextseq)  
 __44__= run number on instrument  
-__HV3YTBGX2__ =flowcell ID  
+__HV3YTBGX2__= flowcell ID  
 __1__= lane number  
 __11101__= tile number  
 __2468__= cluster x coordinate  
@@ -80,14 +81,11 @@ __N__= is filtered? Y if the read is filtered (did not pass), N otherwise
 __0__= On HiSeq X and NextSeq systems, control specification is not performed and this number is always 0  
 __CGGTTTGC__= Sample number from sample sheet (index)  
 
-Obs.: The flow cells on which the sequencing is performed are subdivided into "tiles". Most commonly you'll see tiles near the edges (the ones ending in 1 or 16, I think) have lower quality. You can also occasionally see the appearance of air bubbles in a graph of quality by cycle by tile, which helps explain sequencing quality issue
-
-
-
+*Obs.*: The flow cells on which the sequencing is performed are subdivided into "tiles". Most commonly you'll see tiles near the edges (the ones ending in 1 or 16, I think) have lower quality. You can also occasionally see the appearance of air bubbles in a graph of quality by cycle by tile, which helps explain sequencing quality issue.  
+uBAM according to [GATK-pipeline-#6484](https://software.broadinstitute.org/gatk/documentation/article.php?id=6484)  
 ```bash  
 java -Xmx8G -jar /home/tools/manual/picard-2.9.2/picard.jar FastqToSam FASTQ=AG-C04_S2_L001_R1_001.fastq.gz FASTQ2=AG-C04_S2_L001_R2_001.fastq.gz OUTPUT=AG-C04_S2_L001.unaligned.bam READ_GROUP_NAME=H5LGGBGX3.1 SAMPLE_NAME=AG-C04 LIBRARY_NAME=uniqLib-AG-C04 PLATFORM=ILLUMINA SEQUENCING_CENTER=LIDO REDICTED_INSERT_SIZE=159 TMP_DIR=/home/projects2/LIDO/molPathol/oncoseek/nextseq/uBAM/run3 2> FastqToSam.AG-C04.log &
 ```  
-### __@RG:assigning correct read group names__  
 
 
 
