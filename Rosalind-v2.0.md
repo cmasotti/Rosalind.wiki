@@ -44,8 +44,13 @@ Usually a bed file with __<chr> <start> <stop>__, fields separated by tabs, 0-ba
 This file (`targetRegion38.bed`) is given by the Panel design tool and is used in several steps of the analysis.  
 
 # DATA PRE-PROCESSING  
-Processing the raw sequence data (provided in FASTQ from BAseSpace) to produce analysis-ready BAM files. This involves alignment to a reference genome as well as some data cleanup operations to correct for technical biases and make the data suitable for analysis.  
-## RAW  
+Processing the raw sequence data (provided in FASTQ from Illumina/BaseSpace) to produce analysis-ready BAM files. This involves alignment to a reference genome as well as some data cleanup operations to correct for technical biases and make the data suitable for analysis.  
+## uBAM
+Converting fastqs to uBAM is the first recommended step in multiplexed data handling: we can correctly assign read groups, store metada information, and merge R1+R2 in a single unaligned BAM file.
+[uBAM_description](https://blastedbio.blogspot.com.br/2011/10/fastq-must-die-long-live-sambam.html)  
+
+ 
+  
 Useful information to further correctly assign read groups.
 __FASTQ__ files are named with the sample name and the sample number, which is a numeric assignment based on the order that the sample is listed in the sample sheet.   
 ```  
@@ -77,11 +82,15 @@ __CGGTTTGC__= Sample number from sample sheet (index)
 
 Obs.: The flow cells on which the sequencing is performed are subdivided into "tiles". Most commonly you'll see tiles near the edges (the ones ending in 1 or 16, I think) have lower quality. You can also occasionally see the appearance of air bubbles in a graph of quality by cycle by tile, which helps explain sequencing quality issue
 
-## uBAM
+
+
 ```bash  
 java -Xmx8G -jar /home/tools/manual/picard-2.9.2/picard.jar FastqToSam FASTQ=AG-C04_S2_L001_R1_001.fastq.gz FASTQ2=AG-C04_S2_L001_R2_001.fastq.gz OUTPUT=AG-C04_S2_L001.unaligned.bam READ_GROUP_NAME=H5LGGBGX3.1 SAMPLE_NAME=AG-C04 LIBRARY_NAME=uniqLib-AG-C04 PLATFORM=ILLUMINA SEQUENCING_CENTER=LIDO REDICTED_INSERT_SIZE=159 TMP_DIR=/home/projects2/LIDO/molPathol/oncoseek/nextseq/uBAM/run3 2> FastqToSam.AG-C04.log &
 ```  
 ### __@RG:assigning correct read group names__  
+
+
+
 ## Mark Illumina Adapters
 ## Mapping and Merging 
 ## Mark Duplicates
