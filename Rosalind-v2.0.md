@@ -231,7 +231,7 @@ Additional steps such as filtering and annotation are required to produce a vari
 [Understanding and adapting the generic hard-filtering recommendations](https://software.broadinstitute.org/gatk/documentation/article.php?id=6925)  
 [GATK-Step-by-step](https://gatkforums.broadinstitute.org/gatk/discussion/2806/howto-apply-hard-filters-to-a-call-set)  
 
-GATK suggested cut-offs:
+GATK suggested cut-offs:  
 __Select SNPs with:__  
 QD > 2.0  
 FS < 60.0  
@@ -258,7 +258,21 @@ java -Xmx16G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T SelectVa
 java -Xmx16G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T VariantFiltration -R hg38/Homo_sapiens_assembly38.fasta -V TumorSamples_6Feb18_INDELs_nonAnnotated.vcf --filterExpression "QD < 2.0 || FS > 200.0 || SOR > 10.0 || ReadPosRankSum < -20.0 || InbreedingCoeff < -0.8" --filterName "LIDOHardFilter_INDELS" -o TumorSamples_6feb18_filtered_INDELs_nonAnnotated.vcf 2> filterINDELs_6Feb18_nonAnnotated.log  
 ``` 
 
-## Annotation  
+## Annotation 
+Use [ANNOVAR](http://annovar.openbioinformatics.org/en/latest/) with public and in-house datasets for genetic variants annotation.
+ 
+### Download and build annotation reference files to serve as input for ANNOVAR   
+```bash  
+# Download each database:
+annotate_variation.pl -build hg38 -downdb esp6500siv2_all humandb/  
+annotate_variation.pl -build hg38 -downdb exac03nontcga humandb/  
+annotate_variation.pl -build hg38 -downdb dbnsfp33a humandb/  
+annotate_variation.pl -build hg38 -downdb refGene humandb/  
+annotate_variation.pl -build hg38 -downdb refGeneMrna humandb/  
+annotate_variation.pl -build hg38 -downdb refGeneVersion humandb/  
+annotate_variation.pl -build hg38 -downdb avsnp150 humandb/  
+```  
+### Build COSMIC 
 
 ## Tumor Mutation Burden  
 
