@@ -92,21 +92,21 @@ __TMP_DIR= sets environmental variable for temporary directory (to process large
 
 ## Mark Illumina Adapters  
 Read-through of shorter inserts generate a variable fraction of adapter sequence on your reads. 
-It depends on sample quality (DNA too much fragmented) and library design (predicted insert size and read length).  
-__Picard-MarkIlluminaAdapters:__It adds the XT tag to a read record to mark the 5' start position of the specified adapter sequence and produces a metrics file (histogram showing counts of bases_clipped per read). 
+__Picard-MarkIlluminaAdapters:__  
+It adds the XT tag to a read record to mark the 5' start position of the specified adapter sequence (XT:i:#).  
+
 ```bash  
 java -Xmx8G -jar /home/tools/manual/picard-2.9.2/picard.jar MarkIlluminaAdapters I=A-B01_S3_L001.unaligned_rnmd.bam O=A-B01_S3_L001_unaligned_marked.bam M=A-B01_S3.1_adapter.metrics 2> markAdapters_A-B01_S3.1.log &  
-``` 
-__Example:__[XT_distribution](https://www.dropbox.com/s/x7mkkry0abpkz3y/B-C01_S2.1_adapter.metrics.pdf?dl=0)  
-![alt text](https://www.dropbox.com/s/x7mkkry0abpkz3y/B-C01_S2.1_adapter.metrics.pdf?dl=0)  
-
-SamToFastq use the XT tag in various ways to effectively remove adapter sequence
-
-
-
-
+```  
  
-## Mapping and Merging 
+*Metrics file*=histogram showing counts of bases_clipped per read. 
+__Example:__[XT_distribution](https://www.dropbox.com/s/x7mkkry0abpkz3y/B-C01_S2.1_adapter.metrics.pdf?dl=0)  
+At least six bases are required to mark a sequence.  
+Reads without adapter sequence remain untagged.  
+Further, __Picard-SamToFastq__ uses the XT tag to set adapter sequence base quality scores to 2.  
+
+## Mapping and Merging  
+
 ## Mark Duplicates
 ## Indel Realignment  
 ## BQSR: Base recalibration  
