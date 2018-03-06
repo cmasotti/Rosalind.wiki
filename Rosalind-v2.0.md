@@ -100,7 +100,7 @@ java -Xmx8G -jar /home/tools/manual/picard-2.9.2/picard.jar MarkIlluminaAdapters
 ```  
  
 *Metrics file*=histogram showing counts of bases_clipped per read. 
-__Example:__[XT_distribution](https://www.dropbox.com/s/x7mkkry0abpkz3y/B-C01_S2.1_adapter.metrics.pdf?dl=0)  
+__Example:__[XT_distribution](https://www.dropbox.com/s/4muvtcbipqj3ng6/all_samples.pdf?dl=0)  
 At least six bases are required to mark a sequence.  
 Reads without adapter sequence remain untagged.  
 Further, __Picard-SamToFastq__ uses the XT tag to set adapter sequence base quality scores to 2.  
@@ -134,11 +134,35 @@ It only *marks* duplicated reads (removal is optional).
 Outputs a sorted bam, index, and a metrics file (e.g., % duplicated reads).  
 In this step, we merge all four lanes per sample (L001 + L002 + L003 + L004).  
 
-## Set additional tags
-    
+## Set additional tags  
+Use __Picard-SetNmMdAndUqTags__ to to fix NM, MD, and UQ tags of deduped bams.  
+```bash  
+java -Xmx16G -jar /home/tools/manual/picard-2.9.2/picard.jar MarkDuplicates INPUT=AB-A03_S10_L001_piped.sam.bam INPUT=AB-A03_S10_L002_piped.sam.bam INPUT=AB-A03_S10_L003_piped.sam.bam INPUT=AB-A03_S10_L004_piped.sam.bam OUTPUT=AB-A03_dedup.bam METRICS_FILE=AB-A03_S10_dup.metrics OPTICAL_DUPLICATE_PIXEL_DISTANCE=2500 CREATE_INDEX=true TMP_DIR=tmp_dup 2> dedup_AB-A03_S10.log  
+``` 
+## Indel Realignment
+__Step 1.__ Realign Target Creator (detects which bases need to be realigned based on known polymorphic sites, INDELs and SNPs).  
+__Step 2.__ Indel Realigner (realigning based on previous output).  
+ 
+```bash  
+# target creator  
+java -Xmx8G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T RealignerTargetCreator -R hg38/Homo_sapiens_assembly38.fasta -I A-B01_tags.bam -known Mills_and_1000G_gold_standard.indels.hg38.vcf -L targetRegion38.bed -o A-B01_target.intervals  2>realignerTargetCreator_A-B01.log 
 
-## Indel Realignment  
-## BQSR: Base recalibration  
+# realignment  
+java -Xmx8G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T IndelRealigner -R hg38/Homo_sapiens_assembly38.fasta -I A-B01_tags.bam -known Mills_and_1000G_gold_standard.indels.hg38.vcf -targetIntervals A-B01_target.intervals -o A-B01_realigned.bam  2>indelRealigner_A-B01.log  
+``` 
+## BQSR: Base Quality Score Recalibration  
+It detects systematic errors made by the sequencer when it estimates the quality score of each base call. BQSR applies machine learning to model these errors empirically and adjust the quality scores accordingly. 
+Also depends on known polymorphic sites (dbSNP) and is performed in two steps [GATK-BQSR](https://gatkforums.broadinstitute.org/gatk/discussion/44/base-quality-score-recalibration-bqsr):  
+__Step 1.__ Base Recalibration  
+__Step 2.__ Print Reads
+
+```bash  
+# BQSR  
+java -Xmx16G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar  -T BaseRecalibrator -R hg38/Homo_sapiens_assembly38.fasta -I AG-C04_realigned.bam -knownSites Mills_and_1000G_gold_standard.indels.hg38.vcf -knownSites dbsnp_146.hg38.vcf -L targetRegion38.bed -o AG-C04_recal_data.table 2>baseRecal_AG-C04.log 
+
+# print reads  
+java -Xmx32G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T PrintReads -R hg38/Homo_sapiens_assembly38.fasta -I AG-C04_realigned.bam -BQSR AG-C04_recal_data.table -o AG-C04_recal.bam 2> printReads_AG-C04.log  
+```  
 
 # VARIANT DISCOVERY  
 From analysis-ready BAM files to produce variant calls. This involves identifying genomic variation in one or more individuals and applying filtering methods appropriate to the experimental design. The output is typically in VCF format.  
