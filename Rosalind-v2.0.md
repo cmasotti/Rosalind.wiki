@@ -1,4 +1,5 @@
 # REFERENCE FILES  
+
 ## REFERENCE GENOME (hg38)
 To get started with hg38:  
 [https://software.broadinstitute.org/gatk/blog?id=8180](https://software.broadinstitute.org/gatk/blog?id=8180)  
@@ -27,17 +28,22 @@ samtools faidx Homo_sapiens_assembly38.fasta
 ```bash  
 java -Xmx16G -jar /home/tools/manual/picard-2.9.2/picard.jar Homo_sapiens_assembly38.fasta OUTPUT=Homo_sapiens_assembly38.fasta.dict 
 ```  
+
 ## POLYMORPHIC VARIANTS    
 Also download from GATK Bundle FTP server the reference variants for indel realignment and base recalibration. Reference files indicated for each step of the analysis in [https://software.broadinstitute.org/gatk/documentation/article.php?id=1247](https://software.broadinstitute.org/gatk/documentation/article.php?id=1247).  
+
 ### Goldstandard indels (Mills and 1000G):  
 [ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/hg38/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz](ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/hg38/Mills_and_1000G_gold_standard.indels.hg38.vcf.gz)  
+
 ### SNPs (dbSNP146):  
 [ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/hg38/dbsnp_146.hg38.vcf.gz](ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/hg38/dbsnp_146.hg38.vcf.gz)  
+
 It is necessary to generate Tribble-index downloaded vcf files:  
 ```bash  
 #Just run any GATK tool on vcfs to generate .idx, here I've used VariantEval:
 java -Xmx32G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T VariantEval -R ../hg38/Homo_sapiens_assembly38.fasta -o eval_Mills -eval Mills_and_1000G_gold_standard.indels.hg38.vcf -eval dbsnp_146.hg38.vcf  
 ```  
+
 ## TARGET REGION  
 A file containing the genomic positions of captured regions.  
 Usually a bed file with __<chr> <start> <stop>__, fields separated by tabs, 0-based for the start coordinates.
@@ -45,14 +51,16 @@ This file (`targetRegion38.bed`) is given by the Panel design tool and is used i
 
 # DATA PRE-PROCESSING  
 Processing the raw sequence data (provided in FASTQ from Illumina/BaseSpace) to produce analysis-ready BAM files. This involves alignment to a reference genome as well as some data cleanup operations to correct for technical biases and make the data suitable for analysis.  
-[GATK:(How to) Map and clean up short read sequence data efficiently](https://software.broadinstitute.org/gatk/documentation/article.php?id=6483)  
-
+[GATK:(How to) Map and clean up short read sequence data efficiently](https://software.broadinstitute.org/gatk/documentation/article.php?id=6483) 
+ 
 ## uBAM
 Converting fastqs to uBAM is the first recommended step in multiplexed data handling: we can correctly assign read groups, store metada information, and merge R1+R2 in a single unaligned BAM file.
 [FASTQ must die! Long live SAM;BAM!](https://blastedbio.blogspot.com.br/2011/10/fastq-must-die-long-live-sambam.html)  
+
 __Why correctly assigning read groups (RG)?__  
 To differentiate not only samples, but also various technical features that are associated with artifacts. With this information in hand, we can mitigate the effects of those artifacts during the duplicate marking and base recalibration steps.
 [RG_required_by_GATK](https://software.broadinstitute.org/gatk/documentation/article?id=6472)  
+
 __Getting RG info from raw data:__  
 File name:  
 ```  
@@ -69,6 +77,7 @@ RG info from fastq:
 # read from a MOC's fastq file:  
 @NS500594:44:HV3YTBGX2:1:11101:2468:1068 1:N:0:CGGTTTGC  
 ```  
+
 Translating:  
 __@__= any sequence identifier starts with @  
 __NS500594__= instrument ID (nextseq)  
@@ -85,6 +94,7 @@ __CGGTTTGC__= Sample number from sample sheet (index)
 
 *Obs.*: The flow cells on which the sequencing is performed are subdivided into "tiles". Most commonly you'll see tiles near the edges (the ones ending in 1 or 16, I think) have lower quality. You can also occasionally see the appearance of air bubbles in a graph of quality by cycle by tile, which helps explain sequencing quality issue.  
 uBAM according to [GATK-pipeline-#6484](https://software.broadinstitute.org/gatk/documentation/article.php?id=6484)  
+
 ```bash  
 java -Xmx8G -jar /home/tools/manual/picard-2.9.2/picard.jar FastqToSam FASTQ=AG-C04_S2_L001_R1_001.fastq.gz FASTQ2=AG-C04_S2_L001_R2_001.fastq.gz OUTPUT=AG-C04_S2_L001.unaligned.bam READ_GROUP_NAME=H5LGGBGX3.1 SAMPLE_NAME=AG-C04 LIBRARY_NAME=uniqLib-AG-C04 PLATFORM=ILLUMINA SEQUENCING_CENTER=LIDO REDICTED_INSERT_SIZE=159 TMP_DIR=/home/projects2/LIDO/molPathol/oncoseek/nextseq/uBAM/run3 2> FastqToSam.AG-C04.log &
 ```  
@@ -107,11 +117,8 @@ Further, __Picard-SamToFastq__ uses the XT tag to set adapter sequence base qual
 
 ## Mapping and Merging  
 This step actually pipes three processes, performed by three different tools:  
-
 1. __SamToFastq__ changes the quality scores of bases marked by XT to two a rather low score in the Phred scale. This effectively removes the adapter portion of sequences from contributing to downstream read alignment and alignment scoring metrics.  
-
 2. __BWA-MEM__: mapping with -M (mark shorter split hits as secondary, Picard compatibility) and -p (interleaved paired-end sequences) options.  
-
 3. __MergeBamAlignment:__ Restores altered data, apply and adjust meta information. 
 
 ```bash  
@@ -121,6 +128,7 @@ bwa mem -M -t 20 -p hg38/Homo_sapiens_assembly38.fasta /dev/stdin |
 
 java -Xmx16G -jar /home/tools/manual/picard-2.9.2/picard.jar MergeBamAlignment ALIGNED_BAM=/dev/stdin UNMAPPED_BAM=../uBAM/A-B01_S3_L001.unaligned_rnmd.bam OUTPUT=A-B01_S3_L001_piped.sam R=hg38/Homo_sapiens_assembly38.fasta CREATE_INDEX=true ADD_MATE_CIGAR=true CLIP_ADAPTERS=false CLIP_OVERLAPPING_READS=true INCLUDE_SECONDARY_ALIGNMENTS=true MAX_INSERTIONS_OR_DELETIONS=-1 PRIMARY_ALIGNMENT_STRATEGY=MostDistant ATTRIBUTES_TO_RETAIN=XS TMP_DIR=tmp_piped 2>log_A-B01_S3_L001_PIPED.txt  
 ```  
+
 __Collect Insert Metrics:__ Use Picard-CollectAlignmentSummaryMetrics with aligned bams (e.g., % reads aligning with q20). 
 [InsertSize_Distributions](https://www.dropbox.com/s/l0324hgo1l6gfbe/All_samples_insert_metrics_duplicated_reads_included.pdf?dl=0)  
 
@@ -130,6 +138,7 @@ Locate and tag duplicate reads in a BAM or SAM file, where duplicate reads are d
 ```bash  
 java -Xmx16G -jar /home/tools/manual/picard-2.9.2/picard.jar MarkDuplicates INPUT=A-B01_S3_L001_piped.sam.bam INPUT=A-B01_S3_L002_piped.sam.bam INPUT=A-B01_S3_L003_piped.sam.bam INPUT=A-B01_S3_L004_piped.sam.bam OUTPUT=A-B01_dedup.bam METRICS_FILE=A-B01_S3_dup.metrics OPTICAL_DUPLICATE_PIXEL_DISTANCE=2500 CREATE_INDEX=true TMP_DIR=tmp_dup 2> dedup_A-B01_S3.log 
 ```  
+
 It only *marks* duplicated reads (removal is optional).  
 Outputs a sorted bam, index, and a metrics file (e.g., % duplicated reads).  
 In this step, we merge all four lanes per sample (L001 + L002 + L003 + L004).  
@@ -138,10 +147,10 @@ __Depth of deduped bams:__
 ```bash  
 java -Xmx16G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T DepthOfCoverage -R hg38/Homo_sapiens_assembly38.fasta -I Q-H01_dedup.bam -ct 1 -L targetRegion38.bed -o Q-H01_depth_dedup  2> depth_dedup_Q-H01.log   
 ```  
+
 Estimate median depth:  
 ```bash  
 Rscript mean_cov.R A-B01_depth_dedup > mean_A-B01_depth_dedup  
-
 # mean_cov.R  
 # from DepthOfCOverage output
 # options(scipen=999)
@@ -150,20 +159,22 @@ Rscript mean_cov.R A-B01_depth_dedup > mean_A-B01_depth_dedup
 # cov <- as.numeric(report[,2])
 # summary(cov)
 ``` 
+
 Estimate depth statistics:  
 ```bash  
 perl source_pending0_mkStatCov.pl A-B01_depth_dedup > stat_cov_A-B01_depth_dedup  
 # Pedro Galante's source_pending0_mkStatCov.pl  
 ``` 
 
-
 ## Set additional tags  
 Use __Picard-SetNmMdAndUqTags__ to to fix NM, MD, and UQ tags of deduped bams.  
 ```bash  
 java -Xmx16G -jar /home/tools/manual/picard-2.9.2/picard.jar MarkDuplicates INPUT=AB-A03_S10_L001_piped.sam.bam INPUT=AB-A03_S10_L002_piped.sam.bam INPUT=AB-A03_S10_L003_piped.sam.bam INPUT=AB-A03_S10_L004_piped.sam.bam OUTPUT=AB-A03_dedup.bam METRICS_FILE=AB-A03_S10_dup.metrics OPTICAL_DUPLICATE_PIXEL_DISTANCE=2500 CREATE_INDEX=true TMP_DIR=tmp_dup 2> dedup_AB-A03_S10.log  
 ``` 
+
 ## Indel Realignment
-__Step 1.__ Realign Target Creator (detects which bases need to be realigned based on known polymorphic sites, INDELs and SNPs).  
+In this step, we perform local realignment of reads around known indels, re-scoring base quality.
+__Step 1.__ Realign Target Creator (detects which bases need to be realigned based on known polymorphic INDELs).  
 __Step 2.__ Indel Realigner (realigning based on previous output).  
  
 ```bash  
@@ -173,8 +184,10 @@ java -Xmx8G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T Realigner
 # realignment  
 java -Xmx8G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T IndelRealigner -R hg38/Homo_sapiens_assembly38.fasta -I A-B01_tags.bam -known Mills_and_1000G_gold_standard.indels.hg38.vcf -targetIntervals A-B01_target.intervals -o A-B01_realigned.bam  2>indelRealigner_A-B01.log  
 ``` 
+
 ## BQSR: Base Quality Score Recalibration  
-It detects systematic errors made by the sequencer when it estimates the quality score of each base call. BQSR applies machine learning to model these errors empirically and adjust the quality scores accordingly. 
+It detects systematic errors made by the sequencer when it estimates the quality score of each base call.  
+BQSR applies machine learning to model these errors empirically and adjust the quality scores accordingly. 
 Also depends on known polymorphic sites (dbSNP) and is performed in two steps ([GATK-BQSR](https://gatkforums.broadinstitute.org/gatk/discussion/44/base-quality-score-recalibration-bqsr)):  
 __Step 1.__ Base Recalibration (per RG): the program builds a model of covariation based on the data and a set of known variants.  
 __Step 2.__ Print Reads: adjusts the base quality scores (QUAL) in the data based on the model. The known variants are used to mask out bases at sites of real (expected) variation.  
