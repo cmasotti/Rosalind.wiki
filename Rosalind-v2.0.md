@@ -125,9 +125,16 @@ __Collect Insert Metrics:__ Use Picard-CollectAlignmentSummaryMetrics with align
 [InsertSize_Distributions](https://www.dropbox.com/s/l0324hgo1l6gfbe/All_samples_insert_metrics_duplicated_reads_included.pdf?dl=0)  
 
 ## Mark Duplicates  
-Locate and tag duplicate reads in a BAM or SAM file, where duplicate reads are defined as originating from a single fragment of DNA. 
-Duplicates can arise during sample preparation e.g. library construction using PCR.  
-Duplicate reads can also result from a single amplification cluster, incorrectly detected as multiple clusters by the optical sensor of the sequencing instrument. These duplication artifacts are referred to as optical duplicates.  
+Locate and tag duplicate reads in a BAM or SAM file, where duplicate reads are defined as originating from a single fragment of DNA. Duplicates can arise during sample preparation e.g. library construction using PCR. Duplicate reads can also result from a single amplification cluster, incorrectly detected as multiple clusters by the optical sensor of the sequencing instrument. These duplication artifacts are referred to as optical duplicates.  
+
+```bash  
+java -Xmx16G -jar /home/tools/manual/picard-2.9.2/picard.jar MarkDuplicates INPUT=A-B01_S3_L001_piped.sam.bam INPUT=A-B01_S3_L002_piped.sam.bam INPUT=A-B01_S3_L003_piped.sam.bam INPUT=A-B01_S3_L004_piped.sam.bam OUTPUT=A-B01_dedup.bam METRICS_FILE=A-B01_S3_dup.metrics OPTICAL_DUPLICATE_PIXEL_DISTANCE=2500 CREATE_INDEX=true TMP_DIR=tmp_dup 2> dedup_A-B01_S3.log 
+```  
+It only *marks* duplicated reads (removal is optional).  
+Outputs a sorted bam, index, and a metrics file (e.g., % duplicated reads).  
+In this step, we merge all four lanes per sample (L001 + L002 + L003 + L004).  
+
+## Set additional tags
     
 
 ## Indel Realignment  
