@@ -4,6 +4,7 @@
 To get started with hg38:  
 [https://software.broadinstitute.org/gatk/blog?id=8180](https://software.broadinstitute.org/gatk/blog?id=8180)  
 [https://software.broadinstitute.org/gatk/documentation/article?id=7857](https://software.broadinstitute.org/gatk/documentation/article?id=7857)  
+[https://software.broadinstitute.org/gatk/documentation/article.php?id=7857](https://software.broadinstitute.org/gatk/documentation/article.php?id=7857)  
 
 Downloaded from GATK Bundle, available through *FTP server*:  
 [ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/](ftp://gsapubftp-anonymous@ftp.broadinstitute.org/bundle/)  
@@ -199,11 +200,70 @@ java -Xmx16G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar  -T BaseRec
 # print reads  
 java -Xmx32G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T PrintReads -R hg38/Homo_sapiens_assembly38.fasta -I AG-C04_realigned.bam -BQSR AG-C04_recal_data.table -o AG-C04_recal.bam 2> printReads_AG-C04.log  
 ```  
+Base features considered on BQSR model:  
+1. read group the read belongs to  
+2. assigned quality score  
+3. machine cycle producing this base  
+4. current base + previous base (dinucleotide context)  
 
 # VARIANT DISCOVERY  
-From analysis-ready BAM files to produce variant calls. This involves identifying genomic variation in one or more individuals and applying filtering methods appropriate to the experimental design. The output is typically in VCF format.  
+From analysis-ready BAM files to produce variant calls.  
+This involves identifying genomic variation in one or more individuals and applying filtering methods appropriate to the experimental design.  
+
+__Joint Analysis:__  
+Consider evidence from multiple samples in order to determine the genotype of each sample at each site, empowering variant discovery. The pipeline N+1 decouples the initial identification of potential variant sites from the genotyping step (with *HaplotypeCaller*), generates an intermediate file (__GVCF__, genomic VCF, __Step1__), and then run a joint genotyping step on all the GVCF files generated for the samples in the cohort (__Step2__).  
+
+## Step1. HaplotypeCaller Single-sample calling   
+```bash  
+java -Xmx32G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T HaplotypeCaller -R hg38/Homo_sapiens_assembly38.fasta -I A-B01_recal.bam -L targetRegion38.bed -ERC GVCF -o A-B01.g.vcf 2> gVCF_A-B01.log &  
+```  
+
+## Step2. Genotype gVCF 
+```bash  
+java -Xmx32G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T GenotypeGVCFs -R hg38/Homo_sapiens_assembly38.fasta -D dbsnp_146.hg38.vcf -V A-B01.g.vcf -V AB-A03.g.vcf -V AC-B03.g.vcf -V AG-C04.g.vcf -V AH-D04.g.vcf -V AI-E04.g.vcf -V AK-F04.g.vcf -V AL-G04.g.vcf -V AN-H04.g.vcf -V AQ-A05.g.vcf -V B-C01.g.vcf -V Breast3.g.vcf -V Colon1.g.vcf -V Colon2.g.vcf -V Colon3.g.vcf -V K-C03.g.vcf  -V Lung1.g.vcf -V O-A04.g.vcf -V Q-B04.g.vcf -V Lung1.g.vcf -V R-D03.g.vcf -V S-B02.g.vcf -V T-C02.g.vcf -V X-F03.g.vcf -V Y-G03.g.vcf -V Z-H03.g.vcf -V Ctrl-Hrzn-B05.g.vcf -o TumorSamples_6FEB18.vcf 2> genotype_GVCF_6FEB18.log  
+```  
 
 # CALL-SET REFINEMENT  
-Additional steps such as filtering and annotation are required to produce a variant callset ready for __somatic mutations__ detection. This typically involves using resources of known variation, truthsets and other metadata to assess 
+Additional steps such as filtering and annotation are required to produce a variant callset ready for __somatic mutations__ detection. This typically involves using resources of known variation, truthsets and other metadata.  
+
+## Hard Filtering  
+[Why hard filters?](https://software.broadinstitute.org/gatk/documentation/article.php?id=3225)  
+[Understanding and adapting the generic hard-filtering recommendations](https://software.broadinstitute.org/gatk/documentation/article.php?id=6925)  
+[GATK-Step-by-step](https://gatkforums.broadinstitute.org/gatk/discussion/2806/howto-apply-hard-filters-to-a-call-set)  
+
+GATK suggested cut-offs:
+__Select SNPs with:__  
+QD > 2.0  
+FS < 60.0  
+SOR < 3.0  
+MQ > 40.0  
+MQRankSum > -12.5  
+ReadPosRankSum > -8.0   
+
+__Select INDELs with:__     
+QD > 2.0  
+FS < 200.0  
+ReadPosRankSum > -20.0  
+SOR < 10.0  
+  
+```bash  
+# SNPs
+java -Xmx16G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T SelectVariants -R hg38/Homo_sapiens_assembly38.fasta -V TumorSamples_6FEB18.vcf -selectType SNP -o TumorSamples_6Feb18_SNPs_nonAnnotated.vcf 2> selSNP_TumorSamples_6FEB18_nonAnnotated.log 
+
+java -Xmx16G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T VariantFiltration -R hg38/Homo_sapiens_assembly38.fasta -V TumorSamples_6Feb18_SNPs_nonAnnotated.vcf --filterExpression "QD < 2.0 || FS > 60.0 || MQ < 40.0 || SOR > 3.0 || MQRankSum < -12.5 || ReadPosRankSum < -8.0" --filterName "LIDOHardFilter_SNPs" -o TumorSamples_6Feb18_filtered_SNPs_nonAnnotated.vcf 2> filterSNPs_6Feb18_nonAnnotated.log 
+
+# INDELs
+java -Xmx16G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T SelectVariants -R hg38/Homo_sapiens_assembly38.fasta -V TumorSamples_6FEB18.vcf -selectType INDEL -o TumorSamples_6Feb18_INDELs_nonAnnotated.vcf 2> selINDEL_TumorSamples_6Feb18_nonAnnotated.log 
+
+java -Xmx16G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T VariantFiltration -R hg38/Homo_sapiens_assembly38.fasta -V TumorSamples_6Feb18_INDELs_nonAnnotated.vcf --filterExpression "QD < 2.0 || FS > 200.0 || SOR > 10.0 || ReadPosRankSum < -20.0 || InbreedingCoeff < -0.8" --filterName "LIDOHardFilter_INDELS" -o TumorSamples_6feb18_filtered_INDELs_nonAnnotated.vcf 2> filterINDELs_6Feb18_nonAnnotated.log  
+``` 
+
+## Annotation  
+
+## Tumor Mutation Burden  
+
+## Somatic Mutations  
+
  
+
 
