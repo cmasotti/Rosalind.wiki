@@ -152,9 +152,9 @@ java -Xmx8G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T IndelReal
 ``` 
 ## BQSR: Base Quality Score Recalibration  
 It detects systematic errors made by the sequencer when it estimates the quality score of each base call. BQSR applies machine learning to model these errors empirically and adjust the quality scores accordingly. 
-Also depends on known polymorphic sites (dbSNP) and is performed in two steps [GATK-BQSR](https://gatkforums.broadinstitute.org/gatk/discussion/44/base-quality-score-recalibration-bqsr):  
-__Step 1.__ Base Recalibration  
-__Step 2.__ Print Reads
+Also depends on known polymorphic sites (dbSNP) and is performed in two steps ([GATK-BQSR](https://gatkforums.broadinstitute.org/gatk/discussion/44/base-quality-score-recalibration-bqsr)):  
+__Step 1.__ Base Recalibration (per RG): the program builds a model of covariation based on the data and a set of known variants.  
+__Step 2.__ Print Reads: adjusts the base quality scores (QUAL) in the data based on the model. The known variants are used to mask out bases at sites of real (expected) variation.  
 
 ```bash  
 # BQSR  
