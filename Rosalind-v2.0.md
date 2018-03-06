@@ -45,6 +45,8 @@ This file (`targetRegion38.bed`) is given by the Panel design tool and is used i
 
 # DATA PRE-PROCESSING  
 Processing the raw sequence data (provided in FASTQ from Illumina/BaseSpace) to produce analysis-ready BAM files. This involves alignment to a reference genome as well as some data cleanup operations to correct for technical biases and make the data suitable for analysis.  
+[GATK:(How to) Map and clean up short read sequence data efficiently](https://software.broadinstitute.org/gatk/documentation/article.php?id=6483)  
+
 ## uBAM
 Converting fastqs to uBAM is the first recommended step in multiplexed data handling: we can correctly assign read groups, store metada information, and merge R1+R2 in a single unaligned BAM file.
 [FASTQ must die! Long live SAM;BAM!](https://blastedbio.blogspot.com.br/2011/10/fastq-must-die-long-live-sambam.html)  
@@ -91,6 +93,17 @@ __TMP_DIR= sets environmental variable for temporary directory (to process large
 ## Mark Illumina Adapters  
 Read-through of shorter inserts generate a variable fraction of adapter sequence on your reads. 
 It depends on sample quality (DNA too much fragmented) and library design (predicted insert size and read length).  
+__Picard-MarkIlluminaAdapters:__It adds the XT tag to a read record to mark the 5' start position of the specified adapter sequence and produces a metrics file (histogram showing counts of bases_clipped per read). 
+```bash  
+java -Xmx8G -jar /home/tools/manual/picard-2.9.2/picard.jar MarkIlluminaAdapters I=A-B01_S3_L001.unaligned_rnmd.bam O=A-B01_S3_L001_unaligned_marked.bam M=A-B01_S3.1_adapter.metrics 2> markAdapters_A-B01_S3.1.log &  
+``` 
+__Example:__[XT_distribution](https://www.dropbox.com/s/x7mkkry0abpkz3y/B-C01_S2.1_adapter.metrics.pdf?dl=0)  
+![alt text](https://www.dropbox.com/s/x7mkkry0abpkz3y/B-C01_S2.1_adapter.metrics.pdf?dl=0)  
+
+SamToFastq use the XT tag in various ways to effectively remove adapter sequence
+
+
+
 
  
 ## Mapping and Merging 
