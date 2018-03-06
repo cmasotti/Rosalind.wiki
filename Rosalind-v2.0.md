@@ -121,9 +121,15 @@ bwa mem -M -t 20 -p hg38/Homo_sapiens_assembly38.fasta /dev/stdin |
 
 java -Xmx16G -jar /home/tools/manual/picard-2.9.2/picard.jar MergeBamAlignment ALIGNED_BAM=/dev/stdin UNMAPPED_BAM=../uBAM/A-B01_S3_L001.unaligned_rnmd.bam OUTPUT=A-B01_S3_L001_piped.sam R=hg38/Homo_sapiens_assembly38.fasta CREATE_INDEX=true ADD_MATE_CIGAR=true CLIP_ADAPTERS=false CLIP_OVERLAPPING_READS=true INCLUDE_SECONDARY_ALIGNMENTS=true MAX_INSERTIONS_OR_DELETIONS=-1 PRIMARY_ALIGNMENT_STRATEGY=MostDistant ATTRIBUTES_TO_RETAIN=XS TMP_DIR=tmp_piped 2>log_A-B01_S3_L001_PIPED.txt  
 ```  
+__Collect Insert Metrics:__ Use Picard-CollectAlignmentSummaryMetrics with aligned bams (e.g., % reads aligning with q20). 
+[InsertSize_Distributions](https://www.dropbox.com/s/l0324hgo1l6gfbe/All_samples_insert_metrics_duplicated_reads_included.pdf?dl=0)  
 
+## Mark Duplicates  
+Locate and tag duplicate reads in a BAM or SAM file, where duplicate reads are defined as originating from a single fragment of DNA. 
+Duplicates can arise during sample preparation e.g. library construction using PCR.  
+Duplicate reads can also result from a single amplification cluster, incorrectly detected as multiple clusters by the optical sensor of the sequencing instrument. These duplication artifacts are referred to as optical duplicates.  
+    
 
-## Mark Duplicates
 ## Indel Realignment  
 ## BQSR: Base recalibration  
 
