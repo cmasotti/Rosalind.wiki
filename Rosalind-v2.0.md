@@ -106,6 +106,22 @@ Reads without adapter sequence remain untagged.
 Further, __Picard-SamToFastq__ uses the XT tag to set adapter sequence base quality scores to 2.  
 
 ## Mapping and Merging  
+This step actually pipes three processes, performed by three different tools:  
+
+1. __SamToFastq__ changes the quality scores of bases marked by XT to two a rather low score in the Phred scale. This effectively removes the adapter portion of sequences from contributing to downstream read alignment and alignment scoring metrics.  
+
+2. __BWA-MEM__: mapping with -M (mark shorter split hits as secondary, Picard compatibility) and -p (interleaved paired-end sequences) options.  
+
+3. __MergeBamAlignment:__ Restores altered data, apply and adjust meta information. 
+
+```bash  
+java -Xmx8G -jar /home/tools/manual/picard-2.9.2/picard.jar SamToFastq I=../MarkAdapters/A-B01_S3_L001_unaligned_marked.bam FASTQ=/dev/stdout CLIPPING_ATTRIBUTE=XT CLIPPING_ACTION=2 INTERLEAVE=true NON_PF=true TMP_DIR=tmp_piped |
+
+bwa mem -M -t 20 -p hg38/Homo_sapiens_assembly38.fasta /dev/stdin | 
+
+java -Xmx16G -jar /home/tools/manual/picard-2.9.2/picard.jar MergeBamAlignment ALIGNED_BAM=/dev/stdin UNMAPPED_BAM=../uBAM/A-B01_S3_L001.unaligned_rnmd.bam OUTPUT=A-B01_S3_L001_piped.sam R=hg38/Homo_sapiens_assembly38.fasta CREATE_INDEX=true ADD_MATE_CIGAR=true CLIP_ADAPTERS=false CLIP_OVERLAPPING_READS=true INCLUDE_SECONDARY_ALIGNMENTS=true MAX_INSERTIONS_OR_DELETIONS=-1 PRIMARY_ALIGNMENT_STRATEGY=MostDistant ATTRIBUTES_TO_RETAIN=XS TMP_DIR=tmp_piped 2>log_A-B01_S3_L001_PIPED.txt  
+```  
+
 
 ## Mark Duplicates
 ## Indel Realignment  
