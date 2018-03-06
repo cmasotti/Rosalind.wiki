@@ -134,6 +134,29 @@ It only *marks* duplicated reads (removal is optional).
 Outputs a sorted bam, index, and a metrics file (e.g., % duplicated reads).  
 In this step, we merge all four lanes per sample (L001 + L002 + L003 + L004).  
 
+__Depth of deduped bams:__ 
+```bash  
+java -Xmx16G -jar /home/tools/manual/GATK-3.7.0/GenomeAnalysisTK.jar -T DepthOfCoverage -R hg38/Homo_sapiens_assembly38.fasta -I Q-H01_dedup.bam -ct 1 -L targetRegion38.bed -o Q-H01_depth_dedup  2> depth_dedup_Q-H01.log   
+```  
+Estimate median depth:  
+```bash  
+Rscript mean_cov.R A-B01_depth_dedup > mean_A-B01_depth_dedup  
+
+# mean_cov.R  
+# from DepthOfCOverage output
+# options(scipen=999)
+# args=commandArgs(trailingOnly = TRUE)
+# report <- read.table(file=args[1], header=TRUE)
+# cov <- as.numeric(report[,2])
+# summary(cov)
+``` 
+Estimate depth statistics:  
+```bash  
+perl source_pending0_mkStatCov.pl A-B01_depth_dedup > stat_cov_A-B01_depth_dedup  
+# Pedro Galante's source_pending0_mkStatCov.pl  
+``` 
+
+
 ## Set additional tags  
 Use __Picard-SetNmMdAndUqTags__ to to fix NM, MD, and UQ tags of deduped bams.  
 ```bash  
