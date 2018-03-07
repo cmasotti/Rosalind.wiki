@@ -303,21 +303,21 @@ table_annovar.pl -vcfinput TumorSamples_6Feb18_INDELs_Step2.vcf humandb/ -buildv
 ```  
 
 ## Tumor Mutation Burden  
-In this step, we apply filters to remove artifactual and potentially germinative variants.  
+In this step, we apply filters to remove artifactual and potentially germinative variants.    
 
 Using R scripts, we apply the following filters to SNP and INDELs datasets:  
 __1. REMOVE VARIANTS NOT PASSING HARD FILTERS__  
 __2. REMOVE GERMLINE VARIANTS (COMMON VARIANTS REPORTED IN ExAC-nonTCGA, ALL FREQUENCY>0.1%)__  
-__3. ENRICH DATASET FOR VARIANTS WITHIN CAPTURED CODING-REGION (SELECT VARIANTS CATEGORIZED AS EXONIC OR SPLICING)__
-__4. REMOVE RECURRENTLY MUTATED GENOMIC POSITIONS IN NON-ACTIONABLE GENES:__
+__3. ENRICH DATASET FOR VARIANTS WITHIN CAPTURED CODING-REGION (SELECT VARIANTS CATEGORIZED AS EXONIC OR SPLICING)__  
+__4. REMOVE RECURRENTLY MUTATED GENOMIC POSITIONS IN NON-ACTIONABLE GENES:__  
    _4.1._ ESTIMATE THE FREQUENCY OF EACH RECURRENT POSITION (%samples presenting a mutation in a given locus).      
    _4.2._ EXCLUDE RECURRENT POSITIONS WITH RECURRENCY FREQUENCY >10% IN NON-ACTIONABLE GENES. 
 
 Final somatic mutational load is estimated by computing the total number of mutations, normalized by the size of the captured region (local panel ~2Mb).  
 
 ## Somatic Mutations  to report  
-At this step, we remove synonymous somatic variants.
-We also calculate the Mutant-allele fractions (MAFs) to final mutation set based on allelic depths ([DepthPerAlleleBySample/AD](https://software.broadinstitute.org/gatk/documentation/article?id=11072)).  
+At this step, we remove synonymous somatic variants.  
+We also calculate the Mutant-allele fractions (MAFs) of final mutation set based on allelic depths ([DepthPerAlleleBySample/AD](https://software.broadinstitute.org/gatk/documentation/article?id=11072)).  
   
 
 
