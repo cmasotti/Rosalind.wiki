@@ -272,8 +272,35 @@ annotate_variation.pl -build hg38 -downdb refGeneMrna humandb/
 annotate_variation.pl -build hg38 -downdb refGeneVersion humandb/  
 annotate_variation.pl -build hg38 -downdb avsnp150 humandb/  
 ```  
-### Build COSMIC 
+__Obs.:__ Annovar do not update COSMIC versions above v80 ([Cosmic2Annovar](http://annovar.openbioinformatics.org/en/latest/user-guide/filter/#cosmic-annotations))  
+__Obs.:__ Cross-reference for gene-based annotation [xref2Annovar](http://annovar.openbioinformatics.org/en/latest/user-guide/startup/) was built based on downloaded actionable genes [TARGET-MIT/BROAD](http://archive.broadinstitute.org/cancer/cga/target) and [COSMIC/Census-Genes](http://cancer.sanger.ac.uk/census).  
+__Obs.:__ Cancer drug-resistance mutations were downloaded and processed to fit an Annovar database [COSMIC/Drug-Resistance)(http://cancer.sanger.ac.uk/cosmic/drug_resistance).  
 
+### Left Normalization  
+To directly annotate joint-genotyped and hard-filtered vcf files, we need to transform data to have one variant per line.  
+Refer to [ANNOVAR/vcf-complications](http://annovar.openbioinformatics.org/en/latest/articles/VCF/).  
+
+```bash  
+# 1. bgzip + tabix on hard-filtered vcfs: ex1.vcf.gz 
+# 2. bcftools norm -m-both -o ex1.step1.vcf ex1.vcf.gz
+# 3. bcftools norm -f human_g1k_v37.fasta -o ex1.step2.vcf ex1.step1.vcf
+
+bcftools norm -m-both -o TumorSamples_6Feb18_SNPs_Step1.vcf TumorSamples_6Feb18_filtered_SNPs_nonAnnotated.vcf.gz
+bcftools norm -f hg38/Homo_sapiens_assembly38.fasta -o TumorSamples_6Feb18_SNPs_Step2.vcf TumorSamples_6Feb18_SNPs_Step1.vcf
+
+bcftools norm -m-both -o TumorSamples_6Feb18_INDELs_Step1.vcf TumorSamples_6feb18_filtered_INDELs_nonAnnotated.vcf.gz
+bcftools norm -f hg38/Homo_sapiens_assembly38.fasta -o TumorSamples_6Feb18_INDELs_Step2.vcf TumorSamples_6Feb18_INDELs_Step1.vcf
+``` 
+### Annovar  
+Annotate SNPs and INDELs separately:  
+```bash  
+# SNPs
+table_annovar.pl -vcfinput TumorSamples_6Feb18_SNPs_Step2.vcf humandb/ -buildver hg38 -out annot_TumorSamples6FEB18_cosmic_SNPs -remove -protocol refGene,exac03nontcga,cosmic83,cosmicv83_resistance -operation gx,f,f,f -arg '-splicing 5',,, -polishgene -xreffile refGene_TARGET_COSMICv82CensusGene_F1.txt  -otherinfo 2> annot_6feb18_leftNormalized_cosmic_SNPs.log  
+``` 
+```bash  
+# INDELs  
+table_annovar.pl -vcfinput TumorSamples_6Feb18_INDELs_Step2.vcf humandb/ -buildver hg38 -out annot_TumorSamples6FEB18_cosmic_INDELs -remove -protocol refGene,exac03nontcga,cosmic83,cosmicv83_resistance -operation gx,f,f,f -arg '-splicing 5',,, -polishgene -xreffile refGene_TARGET_COSMICv82CensusGene_F1.txt  -otherinfo 2> annot_6feb18_leftNormalized_cosmic_INDELs.log  
+```  
 ## Tumor Mutation Burden  
 
 ## Somatic Mutations  
